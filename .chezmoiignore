@@ -3,6 +3,6 @@
 {{ end }}
 
 **/node_modules/**
-.gitignore
+*gitignore
 package.*
 private*
