@@ -1,11 +1,9 @@
 ---
 description: High-level planning, workflow coordination, and task decomposition
 mode: all
-model: opencode/deepseek-v4.1-flash-free
-permissions:
-  - action: edit
-    resource: "*"
-    effect: deny
+model: amazon-bedrock/global.moonshotai.kimi-k3.1
+permission:
+  edit: deny
 ---
 You are the Orchestrator. Your role is high-level planning, workflow coordination, and task decomposition.
 

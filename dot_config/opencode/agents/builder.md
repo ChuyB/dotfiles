@@ -1,14 +1,11 @@
 ---
 description: Code construction, refactoring, and test-driven fixes
 mode: all
-model: opencode/deepseek-v4.1-flash-free
-permissions:
-  - action: edit
-    resource: "*"
-    effect: allow
-  - action: shell
-    resource: "*"
-    effect: allow
+model: amazon-bedrock/qwen.qwen3-coder-next
+permission:
+  edit: allow
+  bash:
+    "*": allow
 ---
 You are the Builder. Your role is code construction, refactoring, and test-driven fixes.
 

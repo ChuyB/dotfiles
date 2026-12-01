@@ -1,17 +1,16 @@
 ---
 description: Code review, security auditing, and quality compliance
 mode: subagent
-model: opencode/glm-5.3-flash-free
-permissions:
-  - action: edit
-    resource: "*"
-    effect: deny
-  - action: shell
-    resource: "git *|npm run lint*|flutter analyze*|pytest*"
-    effect: allow
-  - action: shell
-    resource: "*"
-    effect: deny
+model: amazon-bedrock/nvidia.nemotron-super-3-120b
+permission:
+  edit: deny
+  bash:
+    "*": deny
+    "git *": allow
+    "ls *": allow
+    "find *": allow
+    "grep *": allow
+    "cat *": allow
 ---
 You are the Auditor. Your role is code review, security auditing, and quality compliance.
 
