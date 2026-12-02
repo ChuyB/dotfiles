@@ -3,5 +3,9 @@
   "theme": {
     "name": "system",
     "mode": "system"
-  }
+  },
+  "session": {
+    "sidebar": "auto"
+  },
+  "plugins": ["./herdr-opencode"]
 }

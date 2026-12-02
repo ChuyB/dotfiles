@@ -112,3 +112,4 @@ fi
 
 # Added by Antigravity CLI installer
 export PATH="/Users/jesus/.local/bin:$PATH"
+eval "$(~/.local/bin/mise activate zsh)"
