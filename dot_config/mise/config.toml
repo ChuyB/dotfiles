@@ -1,0 +1,18 @@
+[tools]
+# Runtimes y gestores de paquetes
+node = "latest"
+pnpm = "latest"
+python = "latest"
+uv = "latest"
+
+# Editor y utilidades de terminal
+neovim = "latest"
+tree-sitter = "latest"
+ripgrep = "latest"
+fd = "latest"
+fzf = "latest"
+zoxide = "latest"
+eza = "latest"
+bat = "latest"
+lazygit = "latest"
+jq = "latest"
