@@ -6,3 +6,5 @@
 *gitignore
 package.*
 private*
+
+lazy-lock.json
