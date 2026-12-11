@@ -63,8 +63,14 @@ local function current_cwd(ctx)
 end
 
 local function popup(ctx, label, command, bounds, extra_opts)
+  local wrapped = {
+    "sh", "-c",
+    'PATH="$HOME/.local/share/mise/shims:$HOME/go/bin:$HOME/.local/bin:$PATH"; for d in "$HOME"/.local/share/mise/installs/go/*/bin; do [ -d "$d" ] && PATH="$d:$PATH"; done; exec "$@"',
+    "--",
+    unpack(command),
+  }
   local options = {
-    command = command,
+    command = wrapped,
     exit = { on_completion = true },
   }
   if extra_opts then
@@ -90,10 +96,7 @@ rex.action({
   title = "Sesh Picker",
   category = "Sessions",
   run = function(ctx)
-    popup(ctx, "sesh", {
-      "sh", "-c",
-      'PATH="$HOME/.local/share/mise/installs/lazygit/latest:$HOME/go/bin:$HOME/.local/bin:$PATH" exec sesh picker -i --no-preview',
-    }, { 0.1, 0.1, 0.8, 0.8 }, {
+    popup(ctx, "sesh", { "sesh", "picker", "-i", "--no-preview" }, { 0.1, 0.1, 0.8, 0.8 }, {
       env = { SESH_REX_CLIENT = ctx.client_id or "" },
     })
   end,
