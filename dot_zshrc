@@ -113,3 +113,5 @@ if [ -d "/usr/local/opt/ruby/bin" ]; then
   export PATH=`gem environment gemdir`/bin:$PATH
 fi
 
+# Go
+export PATH=$PATH:$(go env GOPATH)/bin
