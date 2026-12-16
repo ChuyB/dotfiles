@@ -1,76 +1,12 @@
-# ------------------ ZSH Configuration File ------------------
+# ==============================================================================
+# ZSH Configuration
+# ==============================================================================
 
-# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
-# Initialization code that may require console input (password prompts, [y/n]
-# confirmations, etc.) must go above this block; everything else may go below.
-if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
-  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
-fi
-
-# Zinit installer check
-if [[ ! -f $HOME/.local/share/zinit/zinit.git/zinit.zsh ]]; then
-  print -P "%F{33} %F{220}Installing %F{33}Zinit...%f"
-  command mkdir -p "$HOME/.local/share/zinit" && chmod g-rwX "$HOME/.local/share/zinit"
-  command git clone https://github.com/zdharma-continuum/zinit "$HOME/.local/share/zinit/zinit.git" \
-    && print -P "%F{34}Installation successful.%f" \
-    || print -P "%F{160}The clone has failed.%f"
-fi
-
-# ------------------ FZF configuration ------------------
-export FZF_DEFAULT_OPTS="
-  --height 40%
-  --layout=reverse
-  --border
-  --color 'gutter:-1,pointer:green'
-"
-export FZF_CTRL_R_OPTS="--height 40% --style minimal --input-label ' History '"
-
-# ------------------ Mise packages ------------------
-export PATH="/Users/jesus/.local/bin:$PATH"
-eval "$(~/.local/bin/mise activate zsh)"
-
-# ------------------ Zinit ------------------
-# Load Zinit
-source "$HOME/.local/share/zinit/zinit.git/zinit.zsh"
-autoload -Uz _zinit
-(( ${+_comps} )) && _comps[zinit]=_zinit
-
-# Plugin Annexes with turbo
-zinit ice wait lucid
-zinit light zdharma-continuum/zinit-annex-as-monitor
-zinit light zdharma-continuum/zinit-annex-bin-gem-node
-zinit light zdharma-continuum/zinit-annex-patch-dl
-zinit light zdharma-continuum/zinit-annex-rust
-
-# Vim-mode plugin (load fzf after to avoid conflicts)
-zinit ice wait lucid atload='source <(fzf --zsh)'
-zinit load softmoth/zsh-vim-mode
-
-# Autosuggestions setup
-zinit ice wait lucid atload='ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=20 ZSH_AUTOSUGGEST_USE_ASYNC=1'
-zinit light zsh-users/zsh-autosuggestions
-
-# Syntax highlighting
-zinit ice wait lucid
-zinit light zdharma-continuum/fast-syntax-highlighting
-
-# Zoxide
-eval "$(zoxide init zsh)"
-
-# Prompt
-zinit ice depth=1;
-zinit light romkatv/powerlevel10k
-
-# Aliases for eza
-alias ls='eza --color=always --group-directories-first --icons=always'
-alias ll='eza -la --icons=always --octal-permissions --group-directories-first'
-alias l='eza -bGF --header --git --color=always --group-directories-first --icons=always'
-alias llm='eza -lbGd --header --git --sort=modified --color=always --group-directories-first --icons=always'
-alias la='eza --long --all --group --group-directories-first'
-alias lx='eza -lbhHigUmuSa@ --time-style=long-iso --git --color-scale --color=always --group-directories-first --icons=always'
-alias lS='eza -1 --color=always --group-directories-first --icons=always'
-alias lt='eza --tree --level=2 --color=always --group-directories-first --icons=always'
-alias l.="eza -a | grep -E '^\.'"
+# ------------------------------------------------------------------------------
+# 1. Environment & PATH
+# ------------------------------------------------------------------------------
+# Deduplicate PATH entries (useful when re-sourcing ~/.zshrc)
+typeset -U path PATH
 
 # Preferred editor based on session type
 if [[ -n $SSH_CONNECTION ]]; then
@@ -79,39 +15,150 @@ else
   export EDITOR='nvim'
 fi
 
-# Flutter-watch helper function
-function flutter-watch() {
-  tmux send-keys "flutter run $1 $2 $3 $4 --pid-file=/tmp/tf1.pid" Enter \;\
-  split-window -v \;\
-  send-keys 'npx -y nodemon -e dart -x "cat /tmp/tf1.pid | xargs kill -s USR1"' Enter \;\
-  resize-pane -y 5 -t 2 \;\
-  select-pane -t 1 \;
+# FZF
+export FZF_DEFAULT_OPTS="
+  --height 40%
+  --layout=reverse
+  --border
+  --color 'gutter:-1,pointer:green'
+"
+export FZF_CTRL_R_OPTS="--height 40% --style minimal --input-label ' History '"
+
+# PATH additions
+export PATH="$HOME/.local/bin:$PATH"
+[[ -d "$HOME/.shorebird/bin" ]] && export PATH="$HOME/.shorebird/bin:$PATH"
+[[ -d "$HOME/.opencode/bin" ]] && export PATH="$HOME/.opencode/bin:$PATH"
+export PATH="$PATH:${GOPATH:-$HOME/go}/bin"
+
+# ------------------------------------------------------------------------------
+# 2. Shell Options & History
+# ------------------------------------------------------------------------------
+HISTFILE="${HOME}/.zsh_history"
+HISTSIZE=10000
+SAVEHIST=10000
+
+setopt append_history
+setopt share_history
+setopt hist_ignore_dups
+setopt hist_expire_dups_first
+setopt hist_ignore_space
+setopt hist_find_no_dups
+setopt hist_reduce_blanks
+setopt no_beep
+
+# ------------------------------------------------------------------------------
+# 3. Runtime & Tool Managers
+# ------------------------------------------------------------------------------
+# Mise
+if [[ -x "$HOME/.local/bin/mise" ]]; then
+  eval "$("$HOME/.local/bin/mise" activate zsh)"
+fi
+
+# Zoxide (cached init script; regenerated when the binary is updated)
+if (( $+commands[zoxide] )); then
+  _zoxide_cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zoxide.zsh"
+  if [[ ! -f "$_zoxide_cache" || "${commands[zoxide]}" -nt "$_zoxide_cache" ]]; then
+    mkdir -p "${_zoxide_cache:h}"
+    zoxide init zsh > "$_zoxide_cache"
+  fi
+  source "$_zoxide_cache"
+  unset _zoxide_cache
+fi
+
+# ------------------------------------------------------------------------------
+# 4. Plugin Manager (Zinit) & Plugins
+# ------------------------------------------------------------------------------
+if [[ ! -f "$HOME/.local/share/zinit/zinit.git/zinit.zsh" ]]; then
+  print -P "%F{33} %F{220}Installing %F{33}Zinit...%f"
+  command mkdir -p "$HOME/.local/share/zinit" && chmod g-rwX "$HOME/.local/share/zinit"
+  command git clone https://github.com/zdharma-continuum/zinit "$HOME/.local/share/zinit/zinit.git" \
+    && print -P "%F{34}Installation successful.%f" \
+    || print -P "%F{160}The clone has failed.%f"
+fi
+
+source "$HOME/.local/share/zinit/zinit.git/zinit.zsh"
+autoload -Uz _zinit
+(( ${+_comps} )) && _comps[zinit]=_zinit
+
+# Vim-mode (load fzf after to avoid keybinding conflicts)
+zinit ice wait lucid atload='(( $+commands[fzf] )) && source <(fzf --zsh)'
+zinit load softmoth/zsh-vim-mode
+
+# Syntax highlighting + deferred compinit replay
+zinit ice wait lucid atinit="zicompinit; zicdreplay"
+zinit light zdharma-continuum/fast-syntax-highlighting
+
+# ------------------------------------------------------------------------------
+# 5. Completions
+# ------------------------------------------------------------------------------
+[[ -f "$HOME/.dart-cli-completion/zsh-config.zsh" ]] && source "$HOME/.dart-cli-completion/zsh-config.zsh" || true
+
+# ------------------------------------------------------------------------------
+# 6. Aliases
+# ------------------------------------------------------------------------------
+if (( $+commands[eza] )); then
+  alias ls='eza --color=always --group-directories-first --icons=always'
+  alias ll='eza -la --icons=always --octal-permissions --group-directories-first'
+  alias l='eza -bGF --header --git --color=always --group-directories-first --icons=always'
+  alias llm='eza -lbGd --header --git --sort=modified --color=always --group-directories-first --icons=always'
+  alias la='eza --long --all --group --group-directories-first'
+  alias lx='eza -lbhHigUmuSa@ --time-style=long-iso --git --color-scale --color=always --group-directories-first --icons=always'
+  alias lS='eza -1 --color=always --group-directories-first --icons=always'
+  alias lt='eza --tree --level=2 --color=always --group-directories-first --icons=always'
+  alias l.="eza -a | grep -E '^\.'"
+  alias tree='eza --tree --level=2 --color=always --group-directories-first --icons=always'
+fi
+
+# ------------------------------------------------------------------------------
+# 7. Prompt (Native Zsh)
+# ------------------------------------------------------------------------------
+zmodload zsh/datetime
+autoload -Uz add-zsh-hook add-zle-hook-widget
+
+typeset -g _p_folder_icon=$'\uf115'
+typeset -g _p_status_icon=$'\uf054'
+typeset -g _p_transient_icon=$'\uf120'
+typeset -gi _p_cmd_start=0
+
+_prompt_preexec() {
+  _p_cmd_start=$EPOCHSECONDS
 }
 
-# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
-[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+_prompt_precmd() {
+  # Execution time in RPROMPT for commands >= 2s
+  RPROMPT=""
+  if (( _p_cmd_start )); then
+    local elapsed=$(( EPOCHSECONDS - _p_cmd_start ))
+    _p_cmd_start=0
+    if (( elapsed >= 2 )); then
+      local formatted
+      if (( elapsed >= 3600 )); then
+        formatted="$(( elapsed / 3600 ))h $(( (elapsed % 3600) / 60 ))m $(( elapsed % 60 ))s"
+      elif (( elapsed >= 60 )); then
+        formatted="$(( elapsed / 60 ))m $(( elapsed % 60 ))s"
+      else
+        formatted="${elapsed}s"
+      fi
+      RPROMPT="%F{8}${formatted}%f"
+    fi
+  fi
 
-## [Completion]
-## Completion scripts setup. Remove the following line to uninstall
-[[ -f /Users/jesus/.dart-cli-completion/zsh-config.zsh ]] && . /Users/jesus/.dart-cli-completion/zsh-config.zsh || true
-## [/Completion]
+  # Show folder icon in cyan when path is shortened beyond 3 levels
+  local prefix=""
+  if [[ "${(%):-%~}" != "${(%):-%3~}" ]]; then
+    prefix="%F{yellow}${_p_folder_icon} %f"
+  fi
 
-export PATH="/Users/jesus/.shorebird/bin:$PATH"
+  PROMPT="${prefix}%F{yellow}%3~%f %(?.%F{magenta}${_p_status_icon}%f.%F{red}${_p_status_icon}%f) "
+}
 
-# opencode
-export PATH=/Users/jesus/.opencode/bin:$PATH
+_prompt_transient() {
+  PROMPT="%(?.%F{magenta}${_p_transient_icon}%f.%F{red}${_p_transient_icon}%f) "
+  RPROMPT=""
+  zle reset-prompt
+}
 
-# fnm
-FNM_PATH="/usr/local/opt/fnm/bin"
-if [ -d "$FNM_PATH" ]; then
-  eval "$(fnm env --shell zsh)"
-fi
+add-zsh-hook preexec _prompt_preexec
+add-zsh-hook precmd _prompt_precmd
+add-zle-hook-widget line-finish _prompt_transient
 
-# Ruby
-if [ -d "/usr/local/opt/ruby/bin" ]; then
-  export PATH=/usr/local/opt/ruby/bin:$PATH
-  export PATH=`gem environment gemdir`/bin:$PATH
-fi
-
-# Go
-export PATH=$PATH:$(go env GOPATH)/bin
