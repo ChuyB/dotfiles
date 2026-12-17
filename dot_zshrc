@@ -45,6 +45,7 @@ setopt hist_ignore_space
 setopt hist_find_no_dups
 setopt hist_reduce_blanks
 setopt no_beep
+setopt auto_cd
 
 # ------------------------------------------------------------------------------
 # 3. Runtime & Tool Managers
@@ -118,6 +119,7 @@ autoload -Uz add-zsh-hook add-zle-hook-widget
 typeset -g _p_folder_icon=$'\uf115'
 typeset -g _p_status_icon=$'\uf054'
 typeset -g _p_transient_icon=$'\uf120'
+typeset -g _p_git_icon=$'\ue725'
 typeset -gi _p_cmd_start=0
 
 _prompt_preexec() {
@@ -149,11 +151,42 @@ _prompt_precmd() {
     prefix="%F{yellow}${_p_folder_icon} %f"
   fi
 
-  PROMPT="${prefix}%F{yellow}%3~%f %(?.%F{magenta}${_p_status_icon}%f.%F{red}${_p_status_icon}%f) "
+  # Git branch (pure Zsh, reads .git/HEAD directly)
+  local dir="$PWD" git_dir="" git_head="" git_branch="" git_info=""
+  while [[ -n "$dir" ]]; do
+    if [[ -d "${dir%/}/.git" ]]; then
+      git_dir="${dir%/}/.git"
+      break
+    elif [[ -f "${dir%/}/.git" ]]; then
+      local gitfile_line=""
+      read -r gitfile_line < "${dir%/}/.git"
+      if [[ "$gitfile_line" == "gitdir: "* ]]; then
+        git_dir="${gitfile_line#gitdir: }"
+        [[ "$git_dir" != /* ]] && git_dir="${dir%/}/$git_dir"
+      fi
+      break
+    fi
+    [[ "$dir" == "/" ]] && break
+    dir="${dir:h}"
+  done
+
+  if [[ -n "$git_dir" && -r "$git_dir/HEAD" ]]; then
+    read -r git_head < "$git_dir/HEAD"
+    if [[ "$git_head" == "ref: refs/heads/"* ]]; then
+      git_branch="${git_head#ref: refs/heads/}"
+    elif [[ -n "$git_head" ]]; then
+      git_branch="${git_head[1,7]}"
+    fi
+    if [[ -n "$git_branch" ]]; then
+      git_info=" %F{cyan}${_p_git_icon} ${git_branch//\%/%%}%f"
+    fi
+  fi
+
+  PROMPT="${prefix}%F{yellow}%3~%f${git_info} %(?.%F{magenta}${_p_status_icon}%f.%F{red}${_p_status_icon}%f) "
 }
 
 _prompt_transient() {
-  PROMPT="%(?.%F{magenta}${_p_transient_icon}%f.%F{red}${_p_transient_icon}%f) "
+  PROMPT="%(?.%F{magenta}${_p_transient_icon}%f.%F{red}${_p_transient_icon}%f)  "
   RPROMPT=""
   zle reset-prompt
 }
