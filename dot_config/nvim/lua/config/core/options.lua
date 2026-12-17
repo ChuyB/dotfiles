@@ -1,7 +1,7 @@
 vim.opt.nu = true
 vim.opt.relativenumber = true
 
-TabLength = 2
+local TabLength = 2
 vim.opt.tabstop = TabLength
 vim.opt.softtabstop = TabLength
 vim.opt.shiftwidth = TabLength
@@ -17,7 +17,7 @@ vim.opt.scrolloff = 10
 vim.opt.splitbelow = true
 vim.opt.splitright = true
 vim.opt.signcolumn = "yes"
--- vim.opt.winborder = "rounded"
+vim.opt.winborder = "rounded"
 
 -- No status lines
 vim.opt.laststatus = 0
@@ -39,6 +39,19 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 	desc = "Highlight when yanking (copying) text",
 	group = vim.api.nvim_create_augroup("kickstart-highlight-yank", { clear = true }),
 	callback = function()
-		vim.highlight.on_yank()
+		vim.hl.on_yank()
 	end,
 })
+
+-- Native UI2 (replaces noice.nvim on Neovim 0.12+)
+if vim.fn.has("nvim-0.12") == 1 then
+	vim.api.nvim_create_autocmd("UIEnter", {
+		once = true,
+		callback = function()
+			local ok, ui2 = pcall(require, "vim._core.ui2")
+			if ok then
+				ui2.enable({})
+			end
+		end,
+	})
+end

@@ -92,13 +92,6 @@ return {
 			desc = "Open LazyGit",
 		},
 		{
-			"<leader>nd",
-			function()
-				Snacks.notifier.hide()
-			end,
-			desc = "Hide notifications",
-		},
-		{
 			"<leader>gb",
 			function()
 				Snacks.gitbrowse()
@@ -114,17 +107,17 @@ return {
 		},
 	},
 	init = function()
-		local ns = vim.api.nvim_create_namespace("bufwrite_msgs")
-		-- Temp fix to send message on save
-		vim.ui_attach(ns, { ext_popupmenu = true }, function(event, ...)
-			if event == "msg_show" then
-				local kind, content = ...
-				if kind == "bufwrite" then
-					print("**** File saved!")
-					-- print("Wrote to " .. content[1][2])
-				end
-			end
-		end)
+		vim.api.nvim_create_autocmd("BufWritePost", {
+			group = vim.api.nvim_create_augroup("UserBufWriteNotify", { clear = true }),
+			callback = function(ev)
+				local name = vim.fn.fnamemodify(ev.file, ":t")
+				vim.notify("File saved!", vim.log.levels.INFO, {
+					id = "bufwrite",
+					title = name ~= "" and name or "Buffer",
+					icon = "",
+				})
+			end,
+		})
 		-- Toggles
 		vim.api.nvim_create_autocmd("User", {
 			pattern = "VeryLazy",

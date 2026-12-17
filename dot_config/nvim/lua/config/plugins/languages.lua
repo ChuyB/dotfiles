@@ -27,38 +27,38 @@ return {
 		end,
 	},
 	{
-		"nvimtools/none-ls.nvim",
-		dependencies = { "nvim-lua/plenary.nvim" },
-		event = { "BufReadPre", "BufNewFile" },
-		opts = {},
+		"stevearc/conform.nvim",
+		event = { "BufWritePre" },
+		cmd = { "ConformInfo" },
 		keys = {
 			{
 				"<leader>fm",
 				function()
-					vim.lsp.buf.format()
+					require("conform").format({ async = true, lsp_format = "fallback" })
 				end,
+				mode = { "n", "v" },
 				desc = "Format code",
 			},
 		},
-		config = function()
-			local null_ls = require("null-ls")
-
-			local formatting = null_ls.builtins.formatting
-			local lint = null_ls.builtins.diagnostics
-			-- local completion = null_ls.builtins.completion
-
-			-- local augroup = vim.api.nvim_create_augroup("LspFormatting", {})
-
-			null_ls.setup({
-				sources = {
-					formatting.stylua,
-					formatting.prettierd,
-					formatting.black,
-					formatting.google_java_format,
-					formatting.clang_format,
-					formatting.gofumpt,
-				},
-			})
-		end,
+		opts = {
+			formatters_by_ft = {
+				lua = { "stylua" },
+				javascript = { "prettierd" },
+				typescript = { "prettierd" },
+				javascriptreact = { "prettierd" },
+				typescriptreact = { "prettierd" },
+				svelte = { "prettierd" },
+				astro = { "prettierd" },
+				css = { "prettierd" },
+				html = { "prettierd" },
+				json = { "prettierd" },
+				markdown = { "prettierd" },
+				python = { "black" },
+				java = { "google-java-format" },
+				c = { "clang-format" },
+				cpp = { "clang-format" },
+				go = { "gofumpt" },
+			},
+		},
 	},
 }

@@ -1,5 +1,5 @@
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not vim.loop.fs_stat(lazypath) then
+if not vim.uv.fs_stat(lazypath) then
 	vim.fn.system({
 		"git",
 		"clone",
@@ -11,8 +11,8 @@ if not vim.loop.fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
-plugins = { { import = "config.plugins" }, { import = "config.plugins.ui" }, { import = "config.plugins.generals" } }
-opts = {
+local plugins = { { import = "config.plugins" }, { import = "config.plugins.ui" }, { import = "config.plugins.generals" } }
+local opts = {
 	checker = {
 		enabled = false,
 		-- notify = false
